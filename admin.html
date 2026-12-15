@@ -1,18 +1,71 @@
 <!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Administration</title>
-<style>body{font-family:system-ui,sans-serif;background:#0f1720;color:#eef3f8;margin:0;padding:1em;max-width:900px;margin:auto}h1{font-size:1.3em}h2{font-size:1.05em;margin:1.2em 0 .4em;color:#f2c230}input,button{font-size:1em;padding:.5em;border-radius:.4em;border:0}button{background:#f2c230;font-weight:700}table{width:100%;border-collapse:collapse;font-size:.9em}td,th{border-bottom:1px solid #2c3b4c;padding:.3em .4em;text-align:left}.mut{color:#8fa1b3}.card{background:#18222e;border-radius:.6em;padding:.7em;margin:.4em 0}</style></head><body>
-<h1>🔒 Administration</h1><div id="lg"><input id="pin" type="password" placeholder="Code administrateur"> <button id="go">Voir</button></div><div id="out"></div>
+<style>
+body{font-family:system-ui,sans-serif;background:#0f1720;color:#eef3f8;margin:0;padding:1em;max-width:1000px;margin:auto}
+h1{font-size:1.3em}h2{font-size:1.05em;margin:1.4em 0 .4em;color:#f2c230}
+input,button,select{font-size:1em;padding:.5em;border-radius:.4em;border:0}button{background:#f2c230;font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:.88em}td,th{border-bottom:1px solid #2c3b4c;padding:.3em .4em;text-align:left;vertical-align:top}
+.mut{color:#8fa1b3}.small{font-size:.82em}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.5em}
+.kpi{background:#18222e;border-radius:.6em;padding:.6em .7em}.kpi b{display:block;font-size:1.6em;color:#f2c230}.kpi span{color:#8fa1b3;font-size:.8em}
+.bars{display:flex;align-items:flex-end;gap:2px;height:100px;background:#18222e;border-radius:.5em;padding:.4em .4em 0}
+.b{flex:1;height:100%;display:flex;align-items:flex-end}.b i{display:block;width:100%;background:#f2c230;border-radius:2px 2px 0 0;min-height:1px}
+.lab{display:flex;gap:2px;padding:0 .4em}.lab span{flex:1;font-size:.6em;color:#8fa1b3;text-align:center;overflow:hidden;white-space:nowrap}
+.warn{color:#ff9b9b}.ok{color:#6fe0b0}
+</style></head><body>
+<h1>🔒 Administration</h1>
+<div id="lg"><input id="pin" type="password" placeholder="Code administrateur"> <button id="go">Voir</button></div>
+<div id="out"></div>
 <script src="suivi.js"></script><script>
-var $=function(x){return document.querySelector(x)};function esc(x){return String(x==null?"":x).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
-function tab(h,rows){return'<table><tr>'+h.map(function(x){return'<th>'+x+'</th>'}).join("")+'</tr>'+(rows.length?rows.map(function(r){return'<tr>'+r.map(function(x){return'<td>'+esc(x)+'</td>'}).join("")+'</tr>'}).join(""):'<tr><td class="mut" colspan="'+h.length+'">Rien pour le moment</td></tr>')+'</table>'}
+var $=function(x){return document.querySelector(x)};
+function esc(x){return String(x==null?"":x).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function tab(h,rows){return'<table><tr>'+h.map(function(x){return'<th>'+x+'</th>'}).join("")+'</tr>'+(rows.length?rows.map(function(r){return'<tr>'+r.map(function(x){return'<td>'+(x&&x.h?x.h:esc(x))+'</td>'}).join("")+'</tr>'}).join(""):'<tr><td class="mut" colspan="'+h.length+'">Rien pour le moment</td></tr>')+'</table>'}
+var APPS={arcenciel:"Arc-en-ciel",stibus:"STIBUS"},DAY=864e5,RAW=[],FILT="all";
+function dkey(t){return new Date(t).toLocaleDateString("fr-CA",{timeZone:"Europe/Paris"})}
+function hour(t){return parseInt(new Date(t).toLocaleString("fr-FR",{hour:"2-digit",hourCycle:"h23",timeZone:"Europe/Paris"}),10)}
+function fdt(t){return new Date(t).toLocaleString("fr-FR",{timeZone:"Europe/Paris",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}
+function pct(a,b){return b?Math.round(100*a/b)+" %":"–"}
+function bars(vals,labels,every){var m=Math.max.apply(null,vals.concat([1]));return'<div class="bars">'+vals.map(function(v,i){return'<div class="b" title="'+esc(labels[i])+' : '+v+'"><i style="height:'+Math.round(v/m*100)+'%"></i></div>'}).join("")+'</div><div class="lab">'+labels.map(function(l,i){return'<span>'+(i%every===0?esc(l):"")+'</span>'}).join("")+'</div>'}
+function count(arr,keyf){var o={};arr.forEach(function(x){var k=keyf(x);o[k]=(o[k]||0)+1});return o}
+function render(){
+ var now=Date.now(),ev=RAW.map(function(r){return{t:r[0],app:r[1],id:r[2],type:r[3],line:r[4],course:r[5],stop:r[6],cat:r[7],msg:r[8],ver:r[9],nom:r[10]}}).filter(function(e){return APPS[e.app]&&(FILT==="all"||e.app===FILT)}).sort(function(a,b){return a.t-b.t});
+ var dev={};ev.forEach(function(e){var k=e.app+"|"+e.id,d=dev[k]=dev[k]||{app:e.app,id:e.id,nom:"",first:e.t,last:0,trips:0,ends:0,pb:0,ver:""};if(e.nom)d.nom=e.nom;d.last=Math.max(d.last,e.t);d.ver=e.ver||d.ver;if(e.type==="trip")d.trips++;if(e.type==="end")d.ends++;if(e.type==="problem")d.pb++});
+ var D=Object.keys(dev).map(function(k){return dev[k]}),uq=function(l){var o={};l.forEach(function(d){o[d.id]=1});return Object.keys(o).length},act=function(n){return uq(D.filter(function(d){return now-d.last<n*DAY}))},NB=uq(D);
+ var trips=ev.filter(function(e){return e.type==="trip"}),ends=ev.filter(function(e){return e.type==="end"}),pbs=ev.filter(function(e){return e.type==="problem"});
+ var t7=trips.filter(function(e){return now-e.t<7*DAY}).length,p7=pbs.filter(function(e){return now-e.t<7*DAY}).length;
+ var h='<div style="margin:.8em 0">Afficher : <select id="flt"><option value="all">Les deux applis</option>'+Object.keys(APPS).map(function(a){return'<option value="'+a+'"'+(FILT===a?" selected":"")+'>'+APPS[a]+'</option>'}).join("")+'</select> <button id="csv">Télécharger les données (CSV)</button></div>';
+ h+='<div class="kpis">'+[
+  [NB,"Personnes / appareils inscrits"],[act(1),"Actifs ces 24 h"],[act(7),"Actifs ces 7 jours"],[act(30),"Actifs ces 30 jours"],
+  [pct(act(7),NB),"Taux d'utilisation (actifs 7 j / inscrits)"],[trips.length,"Courses suivies (total)"],[t7,"Courses suivies (7 jours)"],
+  [pct(ends.length,trips.length),"Courses terminées / démarrées"],[p7,"Problèmes signalés (7 jours)"],[trips.length?(100*pbs.length/trips.length).toFixed(1):"–","Problèmes pour 100 courses"]
+ ].map(function(k){return'<div class="kpi"><b>'+k[0]+'</b><span>'+k[1]+'</span></div>'}).join("")+'</div>';
+ var days=[],dl=[];for(var i=29;i>=0;i--){var k=dkey(now-i*DAY);days.push(k);dl.push(k.slice(8)+"/"+k.slice(5,7))}
+ var actD={},trD={};ev.forEach(function(e){var k=dkey(e.t);(actD[k]=actD[k]||{})[e.app+"|"+e.id]=1;if(e.type==="trip")trD[k]=(trD[k]||0)+1});
+ h+='<h2>Appareils actifs par jour (30 jours)</h2>'+bars(days.map(function(k){return Object.keys(actD[k]||{}).length}),dl,3);
+ h+='<h2>Courses suivies par jour (30 jours)</h2>'+bars(days.map(function(k){return trD[k]||0}),dl,3);
+ var hr=[],hl=[];for(var j=0;j<24;j++){hr.push(0);hl.push(j+"h")}trips.forEach(function(e){hr[hour(e.t)]++});
+ h+='<h2>Heures de la journée où les courses démarrent</h2>'+bars(hr,hl,2);
+ var plist=D.slice().sort(function(a,b){return b.last-a.last});
+ h+='<h2>Personnes ('+plist.length+')</h2>'+tab(["Nom","Appli","Dernière activité","Inactivité","Courses","Problèmes","Version"],plist.map(function(d){var n=Math.floor((now-d.last)/DAY);return[d.nom||"(nom pas renseigné) "+d.id.slice(0,4),APPS[d.app],fdt(d.last),{h:n>=7?'<span class="warn">'+n+' j</span>':(n===0?'<span class="ok">aujourd\'hui</span>':n+' j')},d.trips,d.pb,d.ver]}));
+ var act7=D.filter(function(d){return now-d.last<7*DAY}),vc=count(act7,function(d){return d.app+"|"+(d.ver||"?")});
+ h+='<h2>Versions utilisées (appareils actifs 7 jours)</h2>'+tab(["Appli","Version","Appareils","Part"],Object.keys(vc).map(function(k){var p=k.split("|");return[APPS[p[0]],p[1],vc[k],pct(vc[k],act7.length)]}).sort(function(a,b){return b[2]-a[2]}));
+ var ln={};trips.forEach(function(e){var k=e.app+"|"+e.line;ln[k]=ln[k]||{c:0,e:0,p:0};ln[k].c++});
+ ends.forEach(function(e){var k=e.app+"|"+e.line;if(ln[k])ln[k].e++});pbs.forEach(function(e){var k=e.app+"|"+e.line;if(ln[k])ln[k].p++});
+ h+='<h2>Lignes les plus suivies</h2>'+tab(["Appli","Ligne","Courses","Terminées","Problèmes"],Object.keys(ln).map(function(k){var p=k.split("|"),x=ln[k];return[APPS[p[0]],p[1],x.c,pct(x.e,x.c),x.p]}).sort(function(a,b){return b[2]-a[2]}));
+ var sk=count(ev.filter(function(e){return e.type==="skip"}),function(e){return e.app+"|"+e.line+"|"+e.stop});
+ h+='<h2>Arrêts non desservis</h2>'+tab(["Appli","Ligne","Arrêt","Fois"],Object.keys(sk).map(function(k){var p=k.split("|");return[APPS[p[0]],p[1],p[2],sk[k]]}).sort(function(a,b){return b[3]-a[3]}).slice(0,40));
+ var cc=count(pbs,function(e){return e.cat||"Autre"});
+ h+='<h2>Problèmes par type</h2>'+tab(["Type","Nombre"],Object.keys(cc).map(function(k){return[k,cc[k]]}).sort(function(a,b){return b[1]-a[1]}));
+ h+='<h2>Derniers problèmes signalés</h2>'+tab(["Date","Qui","Appli","Ligne","Arrêt","Type","Message"],pbs.slice(-50).reverse().map(function(e){return[fdt(e.t),e.nom||"?",APPS[e.app],e.line,e.stop,e.cat,e.msg]}));
+ $("#out").innerHTML=h;
+ $("#flt").onchange=function(){FILT=this.value;render()};
+ $("#csv").onclick=function(){var head=["date","appli","appareil","type","ligne","course","arret","categorie","message","version","nom"],q=function(x){return'"'+String(x==null?"":x).replace(/"/g,'""')+'"'};
+  var s=head.join(",")+"\n"+RAW.map(function(r){return[new Date(r[0]).toISOString()].concat(r.slice(1)).map(q).join(",")}).join("\n");
+  var a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["﻿"+s],{type:"text/csv"}));a.download="suivi-bus.csv";a.click()};
+}
 function load(){var u=SV.url();if(!u){$("#out").textContent="Service non configuré.";return}$("#out").textContent="Chargement…";
-fetch(u+"?action=stats&pin="+encodeURIComponent($("#pin").value)).then(function(r){return r.json()}).then(function(j){if(!j.ok){$("#out").textContent="Code incorrect.";return}
-var h="";h+="<h2>Utilisateurs (appareils)</h2>"+tab(["Appli","Total","7 jours","24 h"],Object.keys(j.users).map(function(a){var x=j.users[a];return[a,x.total,x.sem,x.jour]}));
-var dj={};j.jours.forEach(function(x){var p=x.k.split("|");(dj[p[1]]=dj[p[1]]||{})[p[0]]=x.n});
-h+="<h2>Personnes ("+(j.people||[]).length+")</h2>"+tab(["Nom","Appli","Dernière activité","Courses","Problèmes"],(j.people||[]).map(function(p){return[p.nom||"(nom pas encore renseigné)",p.app,new Date(p.last).toLocaleString("fr-FR"),p.trips,p.pb]}));
-h+="<h2>Appareils actifs par jour</h2>"+tab(["Jour","Détail"],Object.keys(dj).sort().reverse().slice(0,14).map(function(d){return[d,Object.keys(dj[d]).map(function(a){return a+" : "+dj[d][a]}).join(" · ")]}));
-h+="<h2>Courses suivies par ligne</h2>"+tab(["Appli","Ligne","Courses"],Object.keys(j.lines).map(function(k){var p=k.split("|");return[p[0],p[1],j.lines[k]]}).sort(function(a,b){return b[2]-a[2]}));
-h+="<h2>Arrêts non desservis</h2>"+tab(["Appli","Ligne","Arrêt","Fois"],Object.keys(j.skips).map(function(k){var p=k.split("|");return[p[0],p[1],p[2],j.skips[k]]}).sort(function(a,b){return b[3]-a[3]}).slice(0,50));
-h+="<h2>Problèmes signalés</h2>"+tab(["Date","Appli","Ligne","Course","Arrêt","Type","Message"],j.problems.map(function(p){return[new Date(p.t).toLocaleString("fr-FR"),p.app,p.line,p.course,p.stop,p.cat,p.msg]}));
-$("#out").innerHTML=h}).catch(function(){$("#out").textContent="Erreur réseau."})}
+ fetch(u+"?action=events&pin="+encodeURIComponent($("#pin").value)).then(function(r){return r.json()}).then(function(j){
+  if(!j.ok){$("#out").textContent="Code incorrect.";return}
+  if(!j.rows){$("#out").textContent="Le service Google doit être mis à jour avec le dernier code (Code_final7.gs).";return}
+  RAW=j.rows;render()}).catch(function(){$("#out").textContent="Erreur réseau."})}
 $("#go").onclick=load;$("#pin").onkeydown=function(e){if(e.key==="Enter")load()};
 </script></body></html>
