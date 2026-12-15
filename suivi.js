@@ -1,6 +1,6 @@
 /* Suivi : signalements, statistiques anonymes et verrou administrateur */
 (function(){
-var URL_="";            /* adresse du service (renseignée à la mise en place) */
+var URL_="https://script.google.com/macros/s/AKfycbx_bDWjDaCzyPJAMpdzQlGMfMNPEYgRPGZLHoWiGFZSU1otUtwQZ4Cx8XUHluk7pSbT/exec";            /* adresse du service (renseignée à la mise en place) */
 var SV=window.SV={app:"appli",ver:"",ctx:function(){return{}}};
 function g(k,d){try{var v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}}
 function s(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
