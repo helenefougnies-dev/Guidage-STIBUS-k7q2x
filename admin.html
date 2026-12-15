@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Administration</title>
+<style>body{font-family:system-ui,sans-serif;background:#0f1720;color:#eef3f8;margin:0;padding:1em;max-width:900px;margin:auto}h1{font-size:1.3em}h2{font-size:1.05em;margin:1.2em 0 .4em;color:#f2c230}input,button{font-size:1em;padding:.5em;border-radius:.4em;border:0}button{background:#f2c230;font-weight:700}table{width:100%;border-collapse:collapse;font-size:.9em}td,th{border-bottom:1px solid #2c3b4c;padding:.3em .4em;text-align:left}.mut{color:#8fa1b3}.card{background:#18222e;border-radius:.6em;padding:.7em;margin:.4em 0}</style></head><body>
+<h1>🔒 Administration</h1><div id="lg"><input id="pin" type="password" placeholder="Code administrateur"> <button id="go">Voir</button></div><div id="out"></div>
+<script src="suivi.js"></script><script>
+var $=function(x){return document.querySelector(x)};function esc(x){return String(x==null?"":x).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function tab(h,rows){return'<table><tr>'+h.map(function(x){return'<th>'+x+'</th>'}).join("")+'</tr>'+(rows.length?rows.map(function(r){return'<tr>'+r.map(function(x){return'<td>'+esc(x)+'</td>'}).join("")+'</tr>'}).join(""):'<tr><td class="mut" colspan="'+h.length+'">Rien pour le moment</td></tr>')+'</table>'}
+function load(){var u=SV.url();if(!u){$("#out").textContent="Service non configuré.";return}$("#out").textContent="Chargement…";
+fetch(u+"?action=stats&pin="+encodeURIComponent($("#pin").value)).then(function(r){return r.json()}).then(function(j){if(!j.ok){$("#out").textContent="Code incorrect.";return}
+var h="";h+="<h2>Utilisateurs (appareils)</h2>"+tab(["Appli","Total","7 jours","24 h"],Object.keys(j.users).map(function(a){var x=j.users[a];return[a,x.total,x.sem,x.jour]}));
+var dj={};j.jours.forEach(function(x){var p=x.k.split("|");(dj[p[1]]=dj[p[1]]||{})[p[0]]=x.n});
+h+="<h2>Appareils actifs par jour</h2>"+tab(["Jour","Détail"],Object.keys(dj).sort().reverse().slice(0,14).map(function(d){return[d,Object.keys(dj[d]).map(function(a){return a+" : "+dj[d][a]}).join(" · ")]}));
+h+="<h2>Courses suivies par ligne</h2>"+tab(["Appli","Ligne","Courses"],Object.keys(j.lines).map(function(k){var p=k.split("|");return[p[0],p[1],j.lines[k]]}).sort(function(a,b){return b[2]-a[2]}));
+h+="<h2>Arrêts non desservis</h2>"+tab(["Appli","Ligne","Arrêt","Fois"],Object.keys(j.skips).map(function(k){var p=k.split("|");return[p[0],p[1],p[2],j.skips[k]]}).sort(function(a,b){return b[3]-a[3]}).slice(0,50));
+h+="<h2>Problèmes signalés</h2>"+tab(["Date","Appli","Ligne","Course","Arrêt","Type","Message"],j.problems.map(function(p){return[new Date(p.t).toLocaleString("fr-FR"),p.app,p.line,p.course,p.stop,p.cat,p.msg]}));
+$("#out").innerHTML=h}).catch(function(){$("#out").textContent="Erreur réseau."})}
+$("#go").onclick=load;$("#pin").onkeydown=function(e){if(e.key==="Enter")load()};
+</script></body></html>

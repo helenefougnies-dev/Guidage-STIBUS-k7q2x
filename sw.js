@@ -1,8 +1,8 @@
 /* Guidage STIBUS - service worker (version 1.0.0) */
-const VER='1.0.0';
+const VER='1.1.0';
 const SHELL='stibus-shell-'+VER;
 const TILES='stibus-tiles-v1';
-const FILES=['./','index.html','data.json','traces.json','manifest.webmanifest','icon-192.png','icon-512.png','version.json'];
+const FILES=['./','index.html','data.json','traces.json','manifest.webmanifest','icon-192.png','icon-512.png','version.json','suivi.js'];
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(SHELL).then(c=>Promise.all(FILES.map(f=>c.add(new Request(f,{cache:'reload'})).catch(()=>{})))).then(()=>self.skipWaiting()));
 });

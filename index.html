@@ -111,7 +111,7 @@ header.bar .sub{font-size:12px;color:var(--mut);display:block;font-weight:400}
 .me svg{width:100%;height:100%;filter:drop-shadow(0 2px 3px #0008)}
 /* réglages */
 .modal{position:fixed;inset:0;background:#000b;z-index:70;display:none;align-items:flex-end;justify-content:center}
-.modal.on{display:flex}
+.modal.on{display:flex}body>.modal:not([id]){display:flex}
 .sheet{background:var(--card);width:min(560px,100%);max-height:92vh;overflow-y:auto;border-radius:20px 20px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom))}
 .sheet h2{margin:0 0 10px;font-size:20px}
 .set{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
@@ -174,7 +174,7 @@ header.bar .sub{font-size:12px;color:var(--mut);display:block;font-weight:400}
         <button id="b-voice" title="Voix">🔊</button>
         <button id="b-block" title="Route barrée devant">⛔</button>
       </div>
-      <div class="done" id="done"><div class="big2" id="done-t">Course terminée</div><div id="done-s"></div><button id="done-b" style="background:var(--ok);color:#042a12;font-weight:700;padding:14px 26px">Retour aux horaires</button></div>
+      <div class="done" id="done"><div class="big2" id="done-t">Course terminée</div><div id="done-s"></div><button id="done-r" style="padding:14px 26px">⚠️ Signaler un problème</button><button id="done-b" style="background:var(--ok);color:#042a12;font-weight:700;padding:14px 26px">Retour aux horaires</button></div>
     </div>
     <div class="listwrap">
       <div class="lhead"><span></span><span>Arrêt</span><span>Théo.</span><span>Réel</span><span>Écart</span></div>
@@ -199,12 +199,14 @@ header.bar .sub{font-size:12px;color:var(--mut);display:block;font-weight:400}
   <div class="set"><div>Exploitant des courses<small>STI = régie, AFF = affrété</small></div><select id="s-op"><option value="all">Tous</option><option value="STI">STI</option><option value="AFF">AFF</option></select></div>
   <div class="set"><div>Hauteur du bus (m)<small>Hors lignes : évite les ponts plus bas</small></div><input type="number" id="s-h" step="0.05" min="2.5" max="4.5"></div>
   <div class="set"><div>Poids du bus (tonnes)<small>Hors lignes : évite les routes interdites aux plus de 3,5 t</small></div><input type="number" id="s-w" step="0.5" min="4" max="40"></div>
-  <div class="set" style="display:block"><div>Serveur d’itinéraires<small>Service Valhalla (OpenStreetMap)</small></div><input type="text" id="s-srv" style="margin-top:6px"></div>
+  <div class="set" id="s-srvbox" style="display:none"><div>Serveur d’itinéraires<small>Service Valhalla (OpenStreetMap)</small></div><input type="text" id="s-srv" style="margin-top:6px"></div>
   <button class="big" id="s-offline">Télécharger la carte de la course en cours (hors ligne)</button>
   <div class="prog" id="s-prog"><i></i></div>
   <button class="big" id="s-upd">Vérifier les mises à jour</button>
   <button class="big" id="s-clear" style="background:#4a1f26">Effacer la course en cours</button>
   <div class="foot" id="s-info"></div>
+  <button class="big" id="s-rep">⚠️ Signaler un problème</button>
+  <button class="big" id="s-adm">🔒 Administration</button>
   <button class="big" id="s-close" style="background:var(--acc);color:#1b1300">Fermer</button>
 </div></div>
 
@@ -271,9 +273,10 @@ return maplibregl$1;
 }));
 //# sourceMappingURL=maplibre-gl.js.map
 </script>
+<script src="suivi.js"></script>
 <script>
 'use strict';
-const APP_VERSION='1.0.0', BUILD_DATE='15/12/2026';
+const APP_VERSION='1.1.0', BUILD_DATE='15/12/2026';SV.app='stibus';SV.ver=APP_VERSION;SV.ctx=function(){try{const T=S.trip;if(!T)return{};return{line:T.r[1],course:T.t[0],stop:(T.stops[Math.min(T.next,T.stops.length-1)]||{}).name}}catch(e){return{}}};
 const $=s=>document.querySelector(s);
 const pad=n=>String(n).padStart(2,'0');
 const DAYS=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
@@ -472,7 +475,7 @@ function detectStops(f){
 
 function finishTrip(){const T=S.trip;if(!T||T.done)return;T.done=true;
   const dl=lastDelay();let msg='';if(dl!=null){const m=Math.round(dl/60);msg=Math.abs(dl)<30?'Arrivée à l’heure':(dl>0?'Arrivée avec '+m+' min de retard':'Arrivée avec '+Math.abs(m)+' min d’avance')}
-  $('#done-s').textContent=msg;$('#done').classList.add('on');say('Terminus. Course terminée.',true);try{localStorage.removeItem('stibus.cur')}catch(e){}}
+  $('#done-s').textContent=msg;$('#done').classList.add('on');say('Terminus. Course terminée.',true);try{localStorage.removeItem('stibus.cur')}catch(e){}try{const c=SV.ctx();window.__endc=c;SV.ev('end',c)}catch(e){}}
 
 function saveTrip(){const T=S.trip;if(!T)return;lsSet('stibus.cur',{course:T.t[0],svc:T.t[2],shape:T.t[5],date:T.date,savedAt:Date.now(),next:T.next,s:T.stops.map(s=>[s.status,s.real])})}
 
@@ -629,10 +632,10 @@ function goFull(){try{const e=document.documentElement;if(!document.fullscreenEl
 let toastT=null;function toast(t,btn){const e=$('#toast');e.innerHTML=t;if(btn){const b=document.createElement('button');b.textContent=btn.t;b.onclick=()=>{btn.f();e.style.display='none'};e.appendChild(b)}e.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>e.style.display='none',btn?6000:3500)}
 
 /* ---------------- actions ---------------- */
-function startTrip(){const T=S.trip;T.started=true;goFull();setWake(true);unlockVoice();startGPS();
+function startTrip(){const T=S.trip;T.started=true;try{SV.ev('trip',SV.ctx())}catch(e){}goFull();setWake(true);unlockVoice();startGPS();
   $('#b-go').style.display='none';$('#b-join').style.display='none';$('#b-skip').style.display='';
   say('Course démarrée. Prochain arrêt : '+T.stops[Math.min(T.next,T.stops.length-1)].name,true);renderHeader();saveTrip();if(S.last)onFix(Object.assign({},S.last))}
-function skipStop(){const T=S.trip;if(!T||!T.started||T.next>=T.stops.length)return;const k=T.next;const s=T.stops[k];s.status='skipped';T.next++;
+function skipStop(){const T=S.trip;if(!T||!T.started||T.next>=T.stops.length)return;const k=T.next;const s=T.stops[k];s.status='skipped';T.next++;try{SV.ev('skip',{line:T.r[1],course:T.t[0],stop:s.name})}catch(e){}
   renderStops();renderHeader();saveTrip();drawRoute();
   toast('Arrêt « '+s.name+' » non desservi',{t:'Annuler',f:()=>{s.status='pending';T.next=k;s.rec=null;renderStops();renderHeader();saveTrip();drawRoute()}});
   if(T.next>=T.stops.length)finishTrip();else say('Prochain arrêt : '+T.stops[T.next].name,false)}
@@ -672,10 +675,10 @@ function bind(){
   $('#t-back').onclick=()=>{show('lines');renderLines()};
   $('#r-back').onclick=leaveTrip;
   $('#b-full').onclick=goFull;
-  $('#b-set').onclick=openSet;$('#s-close').onclick=()=>$('#m-set').classList.remove('on');
+  $('#b-set').onclick=openSet;$('#s-close').onclick=()=>$('#m-set').classList.remove('on');$('#s-rep').onclick=()=>{$('#m-set').classList.remove('on');SV.report()};$('#s-adm').onclick=()=>{if(SV.admin()){SV.lock();openSet()}else SV.unlock(()=>openSet())};
   $('#b-go').onclick=startTrip;$('#b-join').onclick=()=>{unlockVoice();startGPS();joinStart()};$('#b-skip').onclick=skipStop;
   $('#b-end').onclick=()=>{if(confirm('Terminer la course maintenant ?')){const T=S.trip;if(T&&!T.done){T.done=true;try{localStorage.removeItem('stibus.cur')}catch(e){}}S.trip=null;setWake(false);show('times');renderTimes();refreshResume()}};
-  $('#done-b').onclick=()=>{S.trip=null;setWake(false);show('times');renderTimes();refreshResume()};
+  $('#done-r').onclick=()=>SV.report('',window.__endc);$('#done-b').onclick=()=>{S.trip=null;setWake(false);show('times');renderTimes();refreshResume()};
   $('#compass').onclick=()=>{SET.north=!SET.north;saveSet();renderCompass();updateMapNow();toast(SET.north?'Carte : nord en haut':'Carte : sens de la marche')};
   $('#b-voice').onclick=()=>{SET.voice=!SET.voice;saveSet();$('#b-voice').textContent=SET.voice?'🔊':'🔇';$('#b-voice').classList.toggle('off',!SET.voice);if(!SET.voice)try{speechSynthesis.cancel()}catch(e){}};
   $('#b-block').onclick=()=>{if(!S.trip)return;if(confirm('Route barrée devant ? Je cherche un autre itinéraire pour rejoindre la ligne plus loin.'))blockAhead()};
@@ -688,10 +691,10 @@ function bind(){
   $('#s-offline').onclick=prefetchTrip;$('#s-upd').onclick=()=>checkUpdate(true);
   $('#s-clear').onclick=()=>{try{localStorage.removeItem('stibus.cur')}catch(e){}refreshResume();toast('Course en cours effacée')}}
 function openSet(){$('#s-voice').classList.toggle('on',SET.voice);$('#s-north').classList.toggle('on',SET.north);$('#s-zoom').value=SET.zoom;$('#s-fs').value=SET.fs;$('#s-op').value=SET.op;$('#s-h').value=SET.h;$('#s-w').value=SET.w;$('#s-srv').value=SET.srv;
-  $('#s-info').innerHTML='Version <b>'+APP_VERSION+'</b> ('+BUILD_DATE+')<br>Horaires du '+fmtD(S.D.meta.start)+' au '+fmtD(S.D.meta.end)+'<br>Données : STIBUS, Licence Ouverte 2.0 · Carte © OpenStreetMap';$('#m-set').classList.add('on')}
+  $('#s-info').innerHTML='Version <b>'+APP_VERSION+'</b> ('+BUILD_DATE+')<br>Horaires du '+fmtD(S.D.meta.start)+' au '+fmtD(S.D.meta.end)+'<br>Données : STIBUS, Licence Ouverte 2.0 · Carte © OpenStreetMap';$('#s-srvbox').style.display=SV.admin()?'block':'none';$('#s-adm').textContent=SV.admin()?'🔓 Quitter le mode administrateur':'🔒 Administration';$('#m-set').classList.add('on')}
 
 (async function main(){
-  bind();$('#verline').textContent='Version '+APP_VERSION;
+  bind();$('#verline').textContent='Version '+APP_VERSION;try{SV.open()}catch(e){}
   try{await loadData()}catch(e){$('#foot').textContent='Impossible de charger les horaires. Ouvrez l’appli une fois avec du réseau.';return}
   renderLines();refreshResume();initSW();
 })();
