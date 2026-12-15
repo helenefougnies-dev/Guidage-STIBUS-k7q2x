@@ -8,6 +8,7 @@ function load(){var u=SV.url();if(!u){$("#out").textContent="Service non configu
 fetch(u+"?action=stats&pin="+encodeURIComponent($("#pin").value)).then(function(r){return r.json()}).then(function(j){if(!j.ok){$("#out").textContent="Code incorrect.";return}
 var h="";h+="<h2>Utilisateurs (appareils)</h2>"+tab(["Appli","Total","7 jours","24 h"],Object.keys(j.users).map(function(a){var x=j.users[a];return[a,x.total,x.sem,x.jour]}));
 var dj={};j.jours.forEach(function(x){var p=x.k.split("|");(dj[p[1]]=dj[p[1]]||{})[p[0]]=x.n});
+h+="<h2>Personnes ("+(j.people||[]).length+")</h2>"+tab(["Nom","Appli","Dernière activité","Courses","Problèmes"],(j.people||[]).map(function(p){return[p.nom||"(nom pas encore renseigné)",p.app,new Date(p.last).toLocaleString("fr-FR"),p.trips,p.pb]}));
 h+="<h2>Appareils actifs par jour</h2>"+tab(["Jour","Détail"],Object.keys(dj).sort().reverse().slice(0,14).map(function(d){return[d,Object.keys(dj[d]).map(function(a){return a+" : "+dj[d][a]}).join(" · ")]}));
 h+="<h2>Courses suivies par ligne</h2>"+tab(["Appli","Ligne","Courses"],Object.keys(j.lines).map(function(k){var p=k.split("|");return[p[0],p[1],j.lines[k]]}).sort(function(a,b){return b[2]-a[2]}));
 h+="<h2>Arrêts non desservis</h2>"+tab(["Appli","Ligne","Arrêt","Fois"],Object.keys(j.skips).map(function(k){var p=k.split("|");return[p[0],p[1],p[2],j.skips[k]]}).sort(function(a,b){return b[3]-a[3]}).slice(0,50));

@@ -6,10 +6,15 @@ function g(k,d){try{var v=localStorage.getItem(k);return v==null?d:JSON.parse(v)
 function s(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 var id=g("sv_id",null);if(!id){id=Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);s("sv_id",id)}
 SV.url=function(){return URL_};
-SV.ev=function(type,o){o=o||{};var q=g("sv_q",[]);var e={t:Date.now(),app:SV.app,id:id,type:type,ver:SV.ver};for(var k in o)e[k]=o[k];q.push(e);if(q.length>200)q=q.slice(-200);s("sv_q",q);SV.flush()};
+SV.nom=function(){var o=g("sv_nom",null);return o&&o.p&&o.n?o.p+" "+o.n:""};
+SV.ev=function(type,o){o=o||{};var q=g("sv_q",[]);var e={t:Date.now(),app:SV.app,id:id,type:type,ver:SV.ver,nom:SV.nom()};for(var k in o)e[k]=o[k];q.push(e);if(q.length>200)q=q.slice(-200);s("sv_q",q);SV.flush()};
 SV.flush=function(){if(!URL_||navigator.onLine===false)return;var q=g("sv_q",[]);if(!q.length)return;var b=q.slice(0,50);s("sv_q",q.slice(b.length));try{fetch(URL_,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},body:JSON.stringify(b)}).catch(function(){var r=g("sv_q",[]);s("sv_q",b.concat(r))})}catch(e){}};
 window.addEventListener("online",function(){SV.flush()});setInterval(function(){SV.flush()},60000);
-SV.open=function(){var d=new Date().toISOString().slice(0,10);if(g("sv_open","")!==d){s("sv_open",d);SV.ev("open")}else SV.flush()};
+SV.ask=function(done){var m=modal('<h2>Bienvenue 👋</h2><div>Pour utiliser l\'appli, indique ton prénom et ton nom. Ils ne te seront demandés qu\'une seule fois et ne sont vus que par l\'administratrice de l\'appli, pour suivre l\'usage et traiter les problèmes signalés.</div><input id="svp" placeholder="Prénom" autocomplete="given-name" autocapitalize="words" style="width:100%;box-sizing:border-box;margin-top:.6em;padding:.6em;font-size:16px"><input id="svn" placeholder="Nom" autocomplete="family-name" autocapitalize="words" style="width:100%;box-sizing:border-box;margin-top:.4em;padding:.6em;font-size:16px"><div class="mut" id="svr" style="margin-top:.3em"></div><button id="svv" style="width:100%;margin-top:.6em">Valider</button>');
+ m.onclick=null;m.addEventListener("click",function(e){if(e.target===m)e.stopImmediatePropagation()},true);
+ m.querySelector("#svv").onclick=function(){var p=m.querySelector("#svp").value.trim(),n=m.querySelector("#svn").value.trim();if(p.length<2||n.length<2){m.querySelector("#svr").textContent="Merci d\'indiquer ton prénom et ton nom.";return}
+  p=p.charAt(0).toUpperCase()+p.slice(1);n=n.toUpperCase();s("sv_nom",{p:p,n:n});m.remove();SV.ev("nom");done&&done()}};
+SV.open=function(){if(!SV.nom()){if(!document.querySelector(".sv-ask")){SV.ask(function(){SV.open()});var a=document.body.lastChild;if(a&&a.classList)a.classList.add("sv-ask")}return}var d=new Date().toISOString().slice(0,10);if(g("sv_open","")!==d){s("sv_open",d);SV.ev("open")}else SV.flush()};
 function esc(x){return String(x==null?"":x).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function modal(html){var m=document.createElement("div");m.className="modal";m.innerHTML='<div class="sheet">'+html+'</div>';m.addEventListener("click",function(e){if(e.target===m)m.remove()});document.body.appendChild(m);return m}
 var CATS=["Tracé faux","Arrêt mal placé","Guidage / voix","GPS","Horaire","Autre"];
