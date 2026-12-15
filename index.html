@@ -276,7 +276,7 @@ return maplibregl$1;
 <script src="suivi.js"></script>
 <script>
 'use strict';
-const APP_VERSION='1.1.0', BUILD_DATE='15/12/2026';SV.app='stibus';SV.ver=APP_VERSION;SV.ctx=function(){try{const T=S.trip;if(!T)return{};return{line:T.r[1],course:T.t[0],stop:(T.stops[Math.min(T.next,T.stops.length-1)]||{}).name}}catch(e){return{}}};
+const APP_VERSION='1.1.1', BUILD_DATE='15/12/2026';SV.app='stibus';SV.ver=APP_VERSION;SV.ctx=function(){try{const T=S.trip;if(!T)return{};return{line:T.r[1],course:T.t[0],stop:(T.stops[Math.min(T.next,T.stops.length-1)]||{}).name}}catch(e){return{}}};
 const $=s=>document.querySelector(s);
 const pad=n=>String(n).padStart(2,'0');
 const DAYS=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
@@ -475,7 +475,7 @@ function detectStops(f){
 
 function finishTrip(){const T=S.trip;if(!T||T.done)return;T.done=true;
   const dl=lastDelay();let msg='';if(dl!=null){const m=Math.round(dl/60);msg=Math.abs(dl)<30?'Arrivée à l’heure':(dl>0?'Arrivée avec '+m+' min de retard':'Arrivée avec '+Math.abs(m)+' min d’avance')}
-  $('#done-s').textContent=msg;$('#done').classList.add('on');say('Terminus. Course terminée.',true);try{localStorage.removeItem('stibus.cur')}catch(e){}try{const c=SV.ctx();window.__endc=c;SV.ev('end',c)}catch(e){}}
+  $('#done-s').textContent=msg;$('#done').classList.add('on');say('Terminus. Course terminée.',true);try{localStorage.removeItem('stibus.cur')}catch(e){}try{const c=SV.ctx();window.__endc=c;SV.ev('end',c);setTimeout(()=>SV.endPrompt(c),700)}catch(e){}}
 
 function saveTrip(){const T=S.trip;if(!T)return;lsSet('stibus.cur',{course:T.t[0],svc:T.t[2],shape:T.t[5],date:T.date,savedAt:Date.now(),next:T.next,s:T.stops.map(s=>[s.status,s.real])})}
 
