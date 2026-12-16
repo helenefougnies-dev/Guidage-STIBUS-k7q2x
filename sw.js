@@ -1,5 +1,5 @@
 /* Guidage STIBUS - service worker (version 1.0.0) */
-const VER='1.1.3';
+const VER='1.1.5';
 const SHELL='stibus-shell-'+VER;
 const TILES='stibus-tiles-v1';
 const FILES=['./','index.html','data.json','traces.json','manifest.webmanifest','icon-192.png','icon-512.png','version.json','suivi.js'];
