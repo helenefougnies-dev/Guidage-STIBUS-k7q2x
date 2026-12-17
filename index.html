@@ -366,7 +366,7 @@ const OFM=(()=>{
 </script>
 <script>
 'use strict';
-const APP_VERSION='1.1.8', BUILD_DATE='16/12/2026';SV.app='stibus';SV.ver=APP_VERSION;SV.ctx=function(){try{const T=S.trip;if(!T)return{};return{line:T.r[1],course:T.t[0],stop:(T.stops[Math.min(T.next,T.stops.length-1)]||{}).name}}catch(e){return{}}};
+const APP_VERSION='1.1.9', BUILD_DATE='16/12/2026';SV.app='stibus';SV.ver=APP_VERSION;SV.ctx=function(){try{const T=S.trip;if(!T)return{};return{line:T.r[1],course:T.t[0],stop:(T.stops[Math.min(T.next,T.stops.length-1)]||{}).name}}catch(e){return{}}};
 const $=s=>document.querySelector(s);
 const pad=n=>String(n).padStart(2,'0');
 const DAYS=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
@@ -732,7 +732,7 @@ function goFull(){try{const e=document.documentElement;if(!document.fullscreenEl
 let toastT=null;function toast(t,btn){const e=$('#toast');e.innerHTML=t;if(btn){const b=document.createElement('button');b.textContent=btn.t;b.onclick=()=>{btn.f();e.style.display='none'};e.appendChild(b)}e.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>e.style.display='none',btn?6000:3500)}
 
 /* ---------------- actions ---------------- */
-function startTrip(){const T=S.trip;T.started=true;try{SV.ev('trip',SV.ctx())}catch(e){}goFull();setWake(true);unlockVoice();startGPS();
+function startTrip(){const T=S.trip;T.started=true;try{SV.ev('trip',SV.ctx())}catch(e){}setWake(true);unlockVoice();startGPS();
   $('#b-go').style.display='none';$('#b-join').style.display='none';$('#b-skip').style.display='';
   say('Course démarrée. Prochain arrêt : '+T.stops[Math.min(T.next,T.stops.length-1)].name,true);renderHeader();saveTrip();if(S.last)onFix(Object.assign({},S.last))}
 function skipStop(){const T=S.trip;if(!T||!T.started||T.next>=T.stops.length)return;const k=T.next;const s=T.stops[k];s.status='skipped';T.next++;try{SV.ev('skip',{line:T.r[1],course:T.t[0],stop:s.name})}catch(e){}
