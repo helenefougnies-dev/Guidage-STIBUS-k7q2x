@@ -31,4 +31,44 @@ SV.admin=function(){return sessionStorage.getItem("sv_adm")==="1"};
 SV.unlock=function(done){if(!URL_){alert("Espace administrateur non configuré.");return}var pin=prompt("Code administrateur :");if(!pin)return;
  fetch(URL_+"?action=check&pin="+encodeURIComponent(pin)).then(function(r){return r.json()}).then(function(j){if(j&&j.ok){sessionStorage.setItem("sv_adm","1");done&&done()}else alert("Code incorrect.")}).catch(function(){alert("Impossible de vérifier (réseau).")})};
 SV.lock=function(){sessionStorage.removeItem("sv_adm")};
+
+/* ===== Aide : mini-guide au premier lancement + vérification avant de partir ===== */
+SV.guide=function(done){var P=[
+ ["Bienvenue 👋","Cette appli te guide pour faire ta ligne, même si tu ne connais pas du tout le secteur : la carte et la voix te disent où aller, arrêt après arrêt."],
+ ["1. Choisis ta course","Choisis ta ligne, puis ta course (l'horaire de départ). L'appli te montre le chemin depuis l'endroit où tu es jusqu'au premier arrêt, puis le trajet complet."],
+ ["2. Écoute la voix","La voix annonce les virages, les ronds-points et les arrêts. Garde le son du téléphone allumé et la localisation activée."],
+ ["3. Reste vigilant","⚠️ La bande rouge te le rappelle : vérifie toujours la route sur le terrain. Un tracé faux, un arrêt mal placé, une route impossible ? Va dans les Réglages puis « Signaler un problème »."]];
+ var i=0,m=modal("");function draw(){var s=m.querySelector(".sheet");s.innerHTML="<h2>"+P[i][0]+"</h2><div style='font-size:1.05em;line-height:1.4'>"+P[i][1]+"</div><div class='mut' style='margin-top:.6em;text-align:center'>"+(i+1)+" / "+P.length+"</div><div style='display:flex;gap:.5em;margin-top:.6em'><button id='avp' style='flex:1'>Passer</button><button id='avn' style='flex:2'>"+(i<P.length-1?"Suivant ▶":"C'est compris ✔")+"</button></div>";
+  s.querySelector("#avp").onclick=function(){m.remove();done&&done()};
+  s.querySelector("#avn").onclick=function(){if(i<P.length-1){i++;draw()}else{m.remove();done&&done()}}}
+ m.addEventListener("click",function(e){if(e.target===m)e.stopImmediatePropagation()},true);draw()};
+SV.test=function(cb){var r={net:navigator.onLine!==false,pos:{s:"?"},carte:{n:-1},voix:{s:"?"}};
+ try{if("speechSynthesis" in window){var v=speechSynthesis.getVoices();r.voix.s=v.length?(v.some(function(x){return/^fr/i.test(x.lang)})?"ok":"nofr"):"ok"}else r.voix.s="ko"}catch(e){}
+ var p1=(window.caches?caches.open("ofm-carte-v1").then(function(c){return c.keys()}).then(function(k){r.carte.n=k.length}).catch(function(){}):Promise.resolve());
+ var p2=new Promise(function(res){var fin=false;function ok(s,a){if(fin)return;fin=true;r.pos={s:s,a:a};res()}
+  function go(){if(!navigator.geolocation){ok("ko");return}navigator.geolocation.getCurrentPosition(function(p){ok("ok",Math.round(p.coords.accuracy))},function(e){ok(e.code===1?"refuse":"signal")},{enableHighAccuracy:true,maximumAge:0,timeout:15000})}
+  try{if(navigator.permissions&&navigator.permissions.query){navigator.permissions.query({name:"geolocation"}).then(function(q){if(q.state==="denied")ok("refuse");else go()},function(){go()})}else go()}catch(e){go()}
+  setTimeout(function(){ok("signal")},17000)});
+ Promise.all([p1,p2]).then(function(){cb(r)})};
+SV.verif=function(auto){var m=modal("<h2>Vérification avant de partir</h2><div class='mut'>Vérification en cours… (jusqu'à 15 secondes)</div>");
+ SV.test(function(r){var L=[],bad=0;
+  function row(ic,t,h){L.push("<div style='display:flex;gap:.5em;margin:.45em 0'><div style='font-size:1.3em'>"+ic+"</div><div><b>"+t+"</b>"+(h?"<div class='mut'>"+h+"</div>":"")+"</div></div>")}
+  if(r.pos.s==="ok")row("✅","Position trouvée","Précision environ "+r.pos.a+" m.");
+  else if(r.pos.s==="refuse"){bad++;row("❌","Position refusée","Ouvre les Réglages du téléphone, puis Applications, puis ton navigateur (Chrome ou Samsung Internet), puis Autorisations, puis Position. Choisis « Autoriser pendant l'utilisation » et active « Utiliser la position exacte ». Vérifie aussi que la localisation est allumée dans le panneau du haut de l'écran, puis ferme et rouvre l'appli.")}
+  else if(r.pos.s==="ko"){bad++;row("❌","Position non disponible sur ce téléphone","")}
+  else row("⚠️","Position pas encore trouvée","Sors à l'extérieur ou approche-toi d'une fenêtre, et vérifie que la localisation du téléphone est allumée.");
+  if(r.net)row("✅","Internet","Connecté.");else row("⚠️","Pas d'Internet","Les itinéraires calculés en ligne ne marcheront pas. Les tracés enregistrés restent disponibles.");
+  if(r.carte.n>=30)row("✅","Carte enregistrée sur le téléphone","");else if(r.carte.n>=0){row("⚠️","Carte pas encore enregistrée","Ouvre l'appli en Wi-Fi et laisse-la quelques minutes pour que la carte se charge, afin de rouler sans Internet.")}
+  if(r.voix.s==="ok")row("✅","Voix disponible","Vérifie que le son du téléphone est allumé.");else if(r.voix.s==="nofr")row("⚠️","Voix française absente","Installe « Synthèse vocale Google » et la voix française dans les Réglages du téléphone.");else row("⚠️","Voix non disponible","Le guidage sera affiché à l'écran sans annonce.");
+  if(auto&&!bad){m.remove();return}
+  m.querySelector(".sheet").innerHTML="<h2>Vérification avant de partir</h2>"+L.join("")+"<div style='display:flex;gap:.5em;margin-top:.6em'><button id='avr' style='flex:1'>Revérifier</button><button id='avf' style='flex:1'>Fermer</button></div>";
+  m.querySelector("#avf").onclick=function(){m.remove()};m.querySelector("#avr").onclick=function(){m.remove();SV.verif()}});
+ return m};
+(function(){var o=SV.open,done=false;SV.open=function(){o.apply(this,arguments);if(done)return;setTimeout(function(){if(done||!SV.nom())return;done=true;
+  if(!g("sv_guide",0)){s("sv_guide",1);SV.guide(function(){SV.verif()})}
+  else{var t=g("sv_vt",0);if(Date.now()-t>6*3600*1000){s("sv_vt",Date.now());SV.verif(true)}}},2500)}})();
+/* boutons dans les Réglages */
+(function(){var tm=null;function inj(){tm=null;var bs=document.querySelectorAll("button");for(var i=0;i<bs.length;i++){var b=bs[i];if(/Signaler un problème/.test(b.textContent)&&b.parentNode&&!b.parentNode.querySelector("[data-sva]")){
+  [["✅ Vérifier avant de partir",function(){SV.verif()}],["ℹ️ Aide : comment ça marche",function(){SV.guide()}]].forEach(function(d){var n=b.cloneNode(false);n.removeAttribute("id");n.removeAttribute("data-x");n.setAttribute("data-sva","1");n.textContent=d[0];n.onclick=function(e){e.stopPropagation();d[1]()};b.parentNode.insertBefore(n,b)})}}}
+ new MutationObserver(function(){if(!tm)tm=setTimeout(inj,300)}).observe(document.documentElement,{childList:true,subtree:true})})();
 })();
